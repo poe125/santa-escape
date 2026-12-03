@@ -85,11 +85,12 @@ const T = () => state.twisted;
 
 // 番号の手がかり（暗転後のツリー・くつした、手紙、カード）。全部調べると「あの子」が起きる
 const CLUES = ['tree', 'stock', 'letter', 'card'];
+const allClues = () => CLUES.every(c => state.flags['clue_' + c]);
 function clue(name, lines) {
   say(lines, () => {
     const F = state.flags;
     F['clue_' + name] = true;
-    if (!F.childAwake && CLUES.every(c => F['clue_' + c])) {
+    if (!F.childAwake && allClues()) {
       F.childAwake = true;
       Sound.thud();
       state.shake = 20;
@@ -194,11 +195,26 @@ function frontDoor() {
 }
 
 function checkCode(input) {
-  if (input === CODE_ANSWER) return trueEnd();
+  if (input === CODE_ANSWER) return allClues() ? trueEnd() : cheat();
   state.timeLeft -= 60 * 60; // 間違えるたびに1分すすむ
   Sound.step(0.8);
   state.shake = 10;
   say(['ちがうみたいだ。', 'カチリ。……時計の針が、大きく進んだ気がする。']);
+}
+
+// 手がかりを調べずに正しい番号を入れたら……
+function cheat() {
+  const F = state.flags;
+  const again = F.cheated;
+  F.cheated = true;
+  F.childAwake = true;
+  Sound.click();
+  say(['カチ……', '……ドアは 開かない。'], () => {
+    if (!state.child) spawnBehind();
+    Sound.sting();
+    state.shake = 25;
+    say(again ? ['『ねえ、なんで わかったの？』'] : ['『なんで わかったの？』']);
+  });
 }
 
 // ---- エンディング ----
