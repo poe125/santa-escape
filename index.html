@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SANTA ESCAPE - サンタは かえれない</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="wrap">
+    <div id="screen">
+      <canvas id="game" width="160" height="144"></canvas>
+
+      <div id="clock" class="hidden">23:45</div>
+
+      <div id="text" class="hidden"></div>
+
+      <div id="code" class="hidden">
+        <div class="lock">番号錠</div>
+        <div class="digits"><span>0</span><span>0</span><span>0</span></div>
+        <p>↑↓: 数字　←→: 移動　Z: 決定　X: やめる</p>
+      </div>
+
+      <div id="title">
+        <h1>SANTA ESCAPE</h1>
+        <p class="sub">サンタは かえれない</p>
+        <p class="blink">Z / Space で はじめる</p>
+      </div>
+
+      <div id="ending" class="hidden">
+        <h2></h2>
+        <p></p>
+        <small>Z で もういちど</small>
+      </div>
+    </div>
+
+    <div id="pad">
+      <div class="dpad">
+        <button data-k="up">▲</button>
+        <button data-k="left">◀</button>
+        <button data-k="right">▶</button>
+        <button data-k="down">▼</button>
+      </div>
+      <div class="ab">
+        <button data-k="cancel">X</button>
+        <button data-k="ok">Z</button>
+      </div>
+    </div>
+
+    <p class="help">矢印キー / WASD: 移動　Z / Space: 調べる・進む　X: キャンセル</p>
+  </div>
+
+  <script src="sprites.js"></script>
+  <script src="maps.js"></script>
+  <script src="audio.js"></script>
+  <script src="events.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
