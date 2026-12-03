@@ -73,9 +73,9 @@ function onEnterRoom() {
     state.shake = 15;
     if (!F.sawChild) {
       F.sawChild = true;
-      say(['……。', 'うしろに、だれか いる。', '目を離すと……近づいてくる。']);
+      say(['……。', '廊下の奥に、だれか いる。', '目を離すと……近づいてくる。']);
     } else {
-      say(['……また、うしろに いる。']);
+      say(['……また、奥に いる。']);
     }
   }
 }

@@ -133,10 +133,22 @@ function loadMap(name, x, y, dir) {
   state.map = name;
   Object.assign(state.player, { x, y, dir, moving: false, progress: 0 });
   state.child = null;
-  if (name === 'hall' && state.flags.childAwake) spawnBehind();
+  if (name === 'hall' && state.flags.childAwake) spawnLeftEnd();
 }
 
-// 廊下に出た瞬間、プレイヤーの真うしろ（ふさがっていれば横）に出現する
+// 廊下の左端（x=1）の列で、プレイヤーからいちばん遠いマスに出現する
+function spawnLeftEnd() {
+  const p = state.player;
+  let best = null;
+  for (let y = 0; y < ROWS; y++) {
+    if (isSolid(1, y) || (p.x === 1 && p.y === y)) continue;
+    const d = Math.abs(1 - p.x) + Math.abs(y - p.y);
+    if (!best || d > best.d) best = { y, d };
+  }
+  if (best) state.child = { x: 1, y: best.y, timer: -40 };
+}
+
+// （ずるをしたとき）プレイヤーの真うしろ（ふさがっていれば横）に出現する
 function spawnBehind() {
   const p = state.player;
   const [fx, fy] = DIRS[p.dir];
