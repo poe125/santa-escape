@@ -1,7 +1,7 @@
 // ゲーム本体: ループ、入力、移動と当たり判定、描画、テキスト、タイマー
 const W = 160, H = 144, TILE = 8;
 const FPS = 60;
-const TIME_LIMIT = 15 * 60 * FPS; // 15分（ティック数）
+const TIME_LIMIT = 10 * 60 * FPS; // 10分（ティック数）
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -224,7 +224,7 @@ function startTimer() {
 }
 function clockText() {
   const elapsed = Math.floor((TIME_LIMIT - Math.max(0, state.timeLeft)) / FPS); // 秒
-  const total = 23 * 3600 + 45 * 60 + elapsed;
+  const total = 23 * 3600 + 50 * 60 + elapsed;
   const h = Math.floor(total / 3600) % 24;
   const m = Math.floor(total / 60) % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
