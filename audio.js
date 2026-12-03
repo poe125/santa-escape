@@ -15,9 +15,9 @@ const Sound = (() => {
     if (ac.state === 'suspended') ac.resume();
   }
 
-  function tone(freq, dur, type = 'triangle', vol = 0.3, detune = 0) {
+  function tone(freq, dur, type = 'triangle', vol = 0.3, detune = 0, when = 0) {
     if (!ac) return;
-    const t0 = ac.currentTime;
+    const t0 = ac.currentTime + when;
     const o = ac.createOscillator();
     const g = ac.createGain();
     o.type = type;
@@ -31,7 +31,7 @@ const Sound = (() => {
     o.stop(t0 + dur + 0.05);
   }
 
-  function noise(dur, vol, freq = 400) {
+  function noise(dur, vol, freq = 400, when = 0) {
     if (!ac) return;
     const len = Math.floor(ac.sampleRate * dur);
     const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -47,34 +47,69 @@ const Sound = (() => {
     src.connect(f);
     f.connect(g);
     g.connect(master);
-    src.start();
+    src.start(ac.currentTime + when);
   }
 
-  // オリジナルのオルゴール風メロディ（半音単位、-1 は休符）
-  const MELODY = [0, 4, 7, 12, 11, 7, 4, 2, 0, 4, 7, 9, 7, 4, 2, -1];
+  // ---- BGM（どちらもパブリックドメインのクリスマスソング）----
+  // [Cからの半音数, 拍数]
+  const JINGLE_BELLS = (() => {
+    const a = [[4, 1], [4, 1], [4, 2], [4, 1], [4, 1], [4, 2], [4, 1], [7, 1], [0, 1.5], [2, 0.5], [4, 4]];
+    const mid = [[5, 1], [5, 1], [5, 1.5], [5, 0.5], [5, 1], [4, 1], [4, 1], [4, 0.5], [4, 0.5]];
+    return [
+      ...a, ...mid, [4, 1], [2, 1], [2, 1], [4, 1], [2, 2], [7, 2],
+      ...a, ...mid, [7, 1], [7, 1], [5, 1], [2, 1], [0, 4],
+    ];
+  })();
+  const SILENT_NIGHT = [
+    [7, 1.5], [9, 0.5], [7, 1], [4, 3], [7, 1.5], [9, 0.5], [7, 1], [4, 3],
+    [14, 2], [14, 1], [11, 3], [12, 2], [12, 1], [7, 3],
+    [9, 2], [9, 1], [12, 1.5], [11, 0.5], [9, 1], [7, 1.5], [9, 0.5], [7, 1], [4, 3],
+    [9, 2], [9, 1], [12, 1.5], [11, 0.5], [9, 1], [7, 1.5], [9, 0.5], [7, 1], [4, 3],
+    [14, 2], [14, 1], [17, 1.5], [14, 0.5], [11, 1], [12, 3], [16, 3],
+    [12, 1.5], [7, 0.5], [4, 1], [7, 1.5], [5, 0.5], [2, 1], [0, 6],
+  ];
+  // 暗転後は短調にする（ミ→ミ♭、ラ→ラ♭、シ→シ♭）
+  const MINOR = { 4: 3, 9: 8, 11: 10, 16: 15 };
 
+  // 先読みスケジューリングで、テンポがぶれないように鳴らす
   function playMusic(twisted) {
     stopMusic();
+    if (!ac) return;
+    const song = twisted
+      ? SILENT_NIGHT.map(([n, d]) => [MINOR[n] ?? n, d])
+      : JINGLE_BELLS;
+    const base = twisted ? 196.0 : 523.25; // 暗転後は低く
+    const beat = twisted ? 0.6 : 0.22;     // 暗転後はゆっくり
     let i = 0;
-    // 壊れたオルゴール: 短調にして、遅く、低く、たまに音が抜ける
-    const mel = twisted
-      ? MELODY.map(n => (n === 4 ? 3 : n === 9 ? 8 : n === 11 ? 10 : n))
-      : MELODY;
-    const base = twisted ? 261.63 : 523.25;
-    const stepMs = twisted ? 520 : 240;
-    musicTimer = setInterval(() => {
-      const n = mel[i % mel.length];
-      i++;
-      if (n < 0) return;
-      if (twisted && Math.random() < 0.2) return;
-      const detune = twisted ? Math.random() * 50 - 25 : 0;
-      tone(base * Math.pow(2, n / 12), twisted ? 1.0 : 0.4, twisted ? 'sine' : 'triangle', twisted ? 0.16 : 0.1, detune);
-    }, stepMs);
+    let next = ac.currentTime + 0.1;
+    const id = {};
+    musicTimer = id;
+    const schedule = () => {
+      if (musicTimer !== id) return;
+      // タブが裏に回って遅れたときは、まとめて鳴らさずに今から再開
+      if (next < ac.currentTime) next = ac.currentTime + 0.05;
+      while (next < ac.currentTime + 0.4) {
+        const [n, d] = song[i % song.length];
+        const when = next - ac.currentTime;
+        // 壊れたオルゴール: ときどき音が抜け、音程が揺れ、テンポもよろける
+        if (!(twisted && Math.random() < 0.15)) {
+          const detune = twisted ? Math.random() * 60 - 30 : 0;
+          tone(base * Math.pow(2, n / 12), twisted ? Math.max(1.2, d * beat * 1.5) : Math.max(0.15, d * beat * 0.9),
+            twisted ? 'sine' : 'triangle', twisted ? 0.16 : 0.1, detune, when);
+        }
+        // 明るいほうは音ごとに鈴の音
+        if (!twisted) noise(0.04, 0.12, 6000, when);
+        next += d * beat * (twisted ? 0.9 + Math.random() * 0.25 : 1);
+        i++;
+        if (i % song.length === 0) next += beat * (twisted ? 4 : 2); // 1周したら少し間をあける
+      }
+      setTimeout(schedule, 100);
+    };
+    schedule();
     if (twisted) startDrone();
   }
 
   function stopMusic() {
-    if (musicTimer) clearInterval(musicTimer);
     musicTimer = null;
   }
 
