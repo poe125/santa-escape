@@ -9,7 +9,9 @@
 
 ## 遊び方
 
-`index.html` をブラウザで開く。
+▶ **https://poe125.github.io/santa-escape/** （ブラウザですぐ遊べます）
+
+ローカルで遊ぶときは `index.html` をブラウザで開く。
 
 | キー | 操作 |
 | --- | --- |
