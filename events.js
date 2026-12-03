@@ -67,15 +67,36 @@ function onEnterRoom() {
     say(['あたたかい部屋だ。', 'ツリーの下にプレゼントを置こう。']);
   } else if (state.map === 'hall' && first) {
     say(['長い廊下。', '右の突き当たりが玄関のようだ。']);
-  } else if (state.map === 'hall' && F.bedChecked && !F.sawChild) {
-    F.sawChild = true;
+  }
+  if (state.map === 'hall' && state.child) {
     Sound.sting();
-    say(['……廊下の奥に、だれか いる。', '目を離すと……近づいてくる気がする。']);
+    state.shake = 15;
+    if (!F.sawChild) {
+      F.sawChild = true;
+      say(['……。', 'うしろに、だれか いる。', '目を離すと……近づいてくる。']);
+    } else {
+      say(['……また、うしろに いる。']);
+    }
   }
 }
 
 // ---- 調べる ----
 const T = () => state.twisted;
+
+// 番号の手がかり（暗転後のツリー・くつした、手紙、カード）。全部調べると「あの子」が起きる
+const CLUES = ['tree', 'stock', 'letter', 'card'];
+function clue(name, lines) {
+  say(lines, () => {
+    const F = state.flags;
+    F['clue_' + name] = true;
+    if (!F.childAwake && CLUES.every(c => F['clue_' + c])) {
+      F.childAwake = true;
+      Sound.thud();
+      state.shake = 20;
+      say(['……。', 'どこかで、ガタン、と音がした。']);
+    }
+  });
+}
 
 function treeEvent() {
   const F = state.flags;
@@ -93,7 +114,7 @@ function treeEvent() {
       }, () => say(['……。', '明かりが消えた。', 'カチャリ。', 'どこかで、鍵の閉まる音がした。']), 0.02);
     });
   } else {
-    say(['ツリーの赤いオーナメントが、暗闇の中でぼんやり光っている。', '数えてみると……7つ。']);
+    clue('tree', ['ツリーの赤いオーナメントが、暗闇の中でぼんやり光っている。', '数えてみると……7つ。']);
   }
 }
 
@@ -110,9 +131,9 @@ const EVENTS = {
     F: () => say(T()
       ? ['暖炉が……レンガでふさがれている。', 'さっきまで火が燃えていたのに。']
       : ['暖炉。ここから入ってきた。', 'プレゼントを置いたら、ここから帰ろう。']),
-    S: () => say(T()
-      ? ['くつしたが……4つ。', '4つめには『サンタさん』と書いてある。']
-      : ['くつしたが3つ。', 'パパ、ママ、それと こども。']),
+    S: () => (T()
+      ? clue('stock', ['くつしたが……4つ。', '4つめには『サンタさん』と書いてある。'])
+      : say(['くつしたが3つ。', 'パパ、ママ、それと こども。'])),
     P: () => say(T()
       ? ['家族の写真。', '……全員の顔が、黒くぬりつぶされている。']
       : ['家族の写真。みんな楽しそうに笑っている。']),
@@ -147,12 +168,11 @@ const EVENTS = {
     B: bedEvent,
     b: bedEvent,
     H: () => {
-      state.flags.letter = true;
-      say(['机の上に手紙がある。', '『サンタさんへ』',
+      clue('letter', ['机の上に手紙がある。', '『サンタさんへ』',
         '『ドアのばんごうは\nツリーの あかいたま、くつした、ぼくの とし\nの じゅんばんだよ』',
         '『ことしは ずっと いっしょに いてね』']);
     },
-    Y: () => say(['バースデーカードだ。', '『8さい おたんじょうび おめでとう』']),
+    Y: () => clue('card', ['バースデーカードだ。', '『8さい おたんじょうび おめでとう』']),
     W: () => say(['窓に 小さな手形が たくさんついている。', '……内側から。']),
   },
 };
@@ -164,7 +184,7 @@ function bedEvent() {
     F.bedChecked = true;
     Sound.sting();
     state.shake = 12;
-    say(['中は 空っぽだった。', 'どこかで、小さな足音がした。']);
+    say(['中は 空っぽだった。']);
   });
 }
 
@@ -185,11 +205,11 @@ function checkCode(input) {
 function badEnd(kind) {
   Sound.stopAll();
   const lines = kind === 'caught'
-    ? ['……つかまえた。', '『ずっと いっしょだよ、サンタさん』']
+    ? ['……つかまえた。']
     : ['ボーン……ボーン……ボーン……', '時計が 0時を打った。', '『メリークリスマス、サンタさん』', '『もう かえらなくて いいんだよ』'];
   if (kind === 'caught') { Sound.sting(); state.shake = 40; } else { Sound.bell(); }
   say(lines, () => showEnding('bad', 'BAD END',
-    'あなたは今年から、\nこの家の「4つめのくつした」になった。'));
+    'ずっと いっしょだよ'));
 }
 
 function trueEnd() {

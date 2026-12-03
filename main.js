@@ -133,9 +133,20 @@ function loadMap(name, x, y, dir) {
   state.map = name;
   Object.assign(state.player, { x, y, dir, moving: false, progress: 0 });
   state.child = null;
-  if (name === 'hall' && state.flags.bedChecked) {
-    // プレイヤーから遠い側に出現する
-    state.child = { x: x < 10 ? 18 : 1, y: 9, timer: 0 };
+  if (name === 'hall' && state.flags.childAwake) spawnBehind();
+}
+
+// 廊下に出た瞬間、プレイヤーの真うしろ（ふさがっていれば横）に出現する
+function spawnBehind() {
+  const p = state.player;
+  const [fx, fy] = DIRS[p.dir];
+  const cands = [[-fx, -fy], [fy, fx], [-fy, -fx], [-fx + fy, -fy + fx], [-fx - fy, -fy - fx]];
+  for (const [dx, dy] of cands) {
+    if (!isSolid(p.x + dx, p.y + dy)) {
+      // 少しだけ猶予をあげる（約1秒）
+      state.child = { x: p.x + dx, y: p.y + dy, timer: -40 };
+      return;
+    }
   }
 }
 
@@ -156,13 +167,15 @@ function updatePlayer() {
     return;
   }
   if (pressed.ok) return interact();
-  const d = ['up', 'down', 'left', 'right'].find(k => keys[k]);
+  const d = ['up', 'down', 'left', 'right'].find(k => keys[k] || pressed[k]); // 一瞬のタップも拾う
   if (!d) return;
   p.dir = d;
   const [dx, dy] = DIRS[d];
   const nx = p.x + dx, ny = p.y + dy;
   const ex = findExit(nx, ny);
   if (ex) return useExit(ex, pressed[d]);
+  // 子どもがいるマスには進めない（向きだけ変わる＝にらみつけて止められる）
+  if (state.child && state.child.x === nx && state.child.y === ny) return;
   if (!isSolid(nx, ny)) {
     p.moving = true;
     p.mx = dx;
@@ -181,12 +194,13 @@ function interact() {
 }
 
 // ================= 子ども（目を離すと近づく） =================
+const CHILD_STEP = 20; // 何ティックごとに1マス進むか（小さいほど速い）
 function updateChild() {
   const c = state.child;
   if (!c) return;
   const p = state.player;
   c.timer++;
-  if (c.timer >= 40) {
+  if (c.timer >= CHILD_STEP) {
     c.timer = 0;
     const vx = c.x - p.x, vy = c.y - p.y;
     const [fx, fy] = DIRS[p.dir];
@@ -207,9 +221,10 @@ function updateChild() {
       }
     }
   }
-  // 当たり判定（移動中なら移動先のマスも見る）
-  const hit = (c.x === p.x && c.y === p.y) ||
-    (p.moving && c.x === p.x + p.mx && c.y === p.y + p.my);
+  // 当たり判定: 止まっているなら今のマス、移動中なら移動先のマス（離れていく元のマスは見ない）
+  const hit = p.moving
+    ? c.x === p.x + p.mx && c.y === p.y + p.my
+    : c.x === p.x && c.y === p.y;
   if (hit && !state.over) {
     state.over = true;
     badEnd('caught');
@@ -430,6 +445,13 @@ function render() {
   }
 
   if (state.twisted && state.map !== 'roof') drawDarkness(px + 4, py + 4);
+
+  // 暗闇に浮かぶ赤い目
+  if (state.child && state.t % 120 > 4) {
+    ctx.fillStyle = PALETTES.cold.o;
+    ctx.fillRect(state.child.x * TILE + 2, state.child.y * TILE + 2, 1, 1);
+    ctx.fillRect(state.child.x * TILE + 5, state.child.y * TILE + 2, 1, 1);
+  }
 
   // ノイズの横線
   if (state.twisted && Math.random() < 0.04) {

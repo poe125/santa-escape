@@ -49,15 +49,16 @@ const SPRITES = {
     '..kk.kk.',
   ],
   // --- 子ども ---
+  // 青白い顔、黒くくぼんだ目、裂けたような赤い口、汚れたパジャマ
   child: [
-    '..NNNN..',
-    '.NNNNNN.',
-    '.skssks.',
-    '.ssssss.',
-    '..cccc..',
-    '.cccccc.',
-    '..cccc..',
-    '..s..s..',
+    '.kkkkkk.',
+    'kkcccckk',
+    'kckcckck',
+    'kcccccck',
+    'kcoooock',
+    '.wwwoww.',
+    'cwwwwwwc',
+    '..c..c..',
   ],
   present: [
     '........',
